@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Surf Tracker — Debug</title>
+  <style>
+    body { font-family: system-ui; max-width: 600px; margin: 2rem auto; padding: 0 1rem; }
+    h1 { font-size: 1.25rem; }
+    .result { background: #f5f5f5; padding: 1rem; border-radius: 8px; margin: 1rem 0; font-family: monospace; font-size: 0.85rem; white-space: pre-wrap; }
+    .ok { color: green; }
+    .err { color: red; }
+    button { padding: 0.5rem 1rem; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Surf Tracker — API Debug</h1>
+  <p>Protocol: <strong id="protocol"></strong></p>
+  <p>If you see <code>file:</code>, run <code>python3 server.py</code> and open <code>http://localhost:3333</code></p>
+  <button id="test">Test API</button>
+  <div id="output"></div>
+
+  <script>
+    document.getElementById('protocol').textContent = window.location.protocol + '//' + window.location.host;
+    const out = document.getElementById('output');
+
+    document.getElementById('test').onclick = async () => {
+      out.innerHTML = '<p>Testing...</p>';
+      const lat = 32.7157, lon = -117.1611;
+      const proxyUrl = `/api/conditions?lat=${lat}&lon=${lon}`;
+
+      try {
+        const start = Date.now();
+        const res = await fetch(proxyUrl);
+        const elapsed = Date.now() - start;
+        const data = await res.json();
+
+        if (res.ok && data.marine && data.weather) {
+          const wave = data.marine.current?.wave_height ?? 'N/A';
+          out.innerHTML = `<p class="ok">✓ Success (${elapsed}ms)</p>
+            <p>Wave height: ${wave}m</p>
+            <div class="result">${JSON.stringify({ marine: !!data.marine, weather: !!data.weather }, null, 2)}</div>`;
+        } else {
+          out.innerHTML = `<p class="err">✗ Unexpected response</p><div class="result">${JSON.stringify(data, null, 2).slice(0, 500)}</div>`;
+        }
+      } catch (e) {
+        out.innerHTML = `<p class="err">✗ Error: ${e.message}</p>
+          <p>Make sure you're running <code>python3 server.py</code> and opened this page from <code>http://localhost:3333/debug.html</code></p>`;
+      }
+    };
+  </script>
+</body>
+</html>

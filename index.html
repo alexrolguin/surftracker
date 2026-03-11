@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Surf Tracker — Live Conditions</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <h1 class="logo">
+        <span class="logo-icon">🌊</span>
+        Surf Tracker
+      </h1>
+      <p class="tagline">Real-time swell, wind & wave conditions</p>
+    </header>
+
+    <main class="main">
+      <section class="beach-selector">
+        <label for="beach-select">Select a beach</label>
+        <select id="beach-select" aria-label="Choose a surf spot">
+          <option value="" disabled selected>Select a spot</option>
+          <optgroup label="California">
+            <option value="malibu">Malibu (Surfrider Beach)</option>
+            <option value="trestles">Trestles (Lower Trestles)</option>
+            <option value="old-mans">Old Man's (San Onofre)</option>
+            <option value="cstreet">C Street (Ventura)</option>
+            <option value="pacific-beach">Pacific Beach (San Diego)</option>
+            <option value="tourmaline">Tourmaline (San Diego)</option>
+            <option value="law-street">Law Street (San Diego)</option>
+            <option value="windansea">Windansea (San Diego)</option>
+            <option value="pleasure-point">Pleasure Point (Santa Cruz)</option>
+            <option value="mavericks">Mavericks (Half Moon Bay)</option>
+          </optgroup>
+          <optgroup label="Hawaii">
+            <option value="pipeline">Banzai Pipeline (North Shore)</option>
+            <option value="waikiki">Waikiki Beach</option>
+            <option value="canoes">Canoes (Waikiki)</option>
+          </optgroup>
+          <optgroup label="East Coast">
+            <option value="rockaway">Rockaway Beach (NYC)</option>
+            <option value="fort-lauderdale">Fort Lauderdale Beach</option>
+          </optgroup>
+        </select>
+      </section>
+
+      <div id="map" class="map-container"></div>
+
+      <div id="loading" class="loading" hidden>
+        <div class="spinner"></div>
+        <p>Fetching conditions...</p>
+      </div>
+
+      <div id="error" class="error" hidden>
+        <p class="error-message"></p>
+      </div>
+
+      <section id="conditions" class="conditions" hidden>
+        <h2 class="detail-spot-name" id="detail-spot-name">—</h2>
+        <div class="quality-banner" id="quality-banner">
+          <span class="quality-icon" id="quality-icon"></span>
+          <div>
+            <h2 id="quality-title">Conditions</h2>
+            <p id="quality-desc">Loading...</p>
+          </div>
+        </div>
+
+        <div class="forecast-section">
+          <h3>Today's forecast <span class="stat-tip" data-tooltip="Wave height and wind speed for each hour — helps plan your session.">ⓘ</span></h3>
+          <div class="forecast-strip-wrap">
+            <button type="button" class="forecast-scroll-btn forecast-scroll-left" id="forecast-scroll-left" aria-label="Scroll left to see earlier times" hidden>‹</button>
+            <div class="forecast-strip" id="forecast-strip"></div>
+            <button type="button" class="forecast-scroll-btn forecast-scroll-right" id="forecast-scroll-right" aria-label="Scroll right to see more times" hidden>›</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card stat-card-clickable" data-metric="wave_height" data-label="Wave Height" data-unit="ft">
+            <span class="stat-label">Wave Height <span class="stat-tip" data-tooltip="Total height of waves (wind + swell). Higher = bigger waves.">ⓘ</span></span>
+            <span class="stat-value" id="wave-height">—</span>
+            <span class="stat-unit">ft</span>
+            <div class="value-slider-wrap">
+              <div class="value-slider-track">
+                <div class="value-slider-fill" id="wave-slider-fill"></div>
+                <div class="value-slider-caret" id="wave-slider-caret"></div>
+              </div>
+              <div class="value-slider-labels">
+                <span>0</span>
+                <span class="value-slider-max" id="wave-slider-max">—</span>
+              </div>
+            </div>
+          </div>
+          <div class="stat-card stat-card-clickable" data-metric="swell_height" data-label="Swell Height" data-unit="ft">
+            <span class="stat-label">Swell Height <span class="stat-tip" data-tooltip="Height of waves from distant storms — the clean, rideable waves.">ⓘ</span></span>
+            <span class="stat-value" id="swell-height">—</span>
+            <span class="stat-unit">ft</span>
+            <div class="value-slider-wrap">
+              <div class="value-slider-track">
+                <div class="value-slider-fill" id="swell-slider-fill"></div>
+                <div class="value-slider-caret" id="swell-slider-caret"></div>
+              </div>
+              <div class="value-slider-labels">
+                <span>0</span>
+                <span class="value-slider-max" id="swell-slider-max">—</span>
+              </div>
+            </div>
+          </div>
+          <div class="stat-card stat-card-clickable" data-metric="swell_period" data-label="Swell Period" data-unit="sec">
+            <span class="stat-label">Swell Period <span class="stat-tip" data-tooltip="Time between wave crests in seconds. 12+ sec = clean & powerful; lower = choppier.">ⓘ</span></span>
+            <span class="stat-value" id="swell-period">—</span>
+            <span class="stat-unit">sec</span>
+            <div class="value-slider-wrap">
+              <div class="value-slider-track">
+                <div class="value-slider-fill" id="swell-period-slider-fill"></div>
+                <div class="value-slider-caret" id="swell-period-slider-caret"></div>
+              </div>
+              <div class="value-slider-labels">
+                <span>0</span>
+                <span class="value-slider-max" id="swell-period-slider-max">—</span>
+              </div>
+            </div>
+          </div>
+          <div class="stat-card stat-card-clickable" data-metric="swell_direction" data-label="Swell Direction" data-unit="°">
+            <span class="stat-label">Swell Direction <span class="stat-tip" data-tooltip="Where the swell is coming from. Affects which breaks will work.">ⓘ</span></span>
+            <div class="compass-wrap">
+              <div class="compass-arrow" id="swell-arrow" style="--deg: 0" aria-hidden="true"></div>
+              <span class="compass-label" id="swell-direction">—</span>
+            </div>
+          </div>
+          <div class="stat-card stat-card-clickable" data-metric="wind_speed" data-label="Wind Speed" data-unit="mph">
+            <span class="stat-label">Wind Speed <span class="stat-tip" data-tooltip="Current wind speed. Lighter wind = better surfing conditions.">ⓘ</span></span>
+            <span class="stat-value" id="wind-speed">—</span>
+            <span class="stat-unit">mph</span>
+            <div class="value-slider-wrap">
+              <div class="value-slider-track">
+                <div class="value-slider-fill" id="wind-slider-fill"></div>
+                <div class="value-slider-caret" id="wind-slider-caret"></div>
+              </div>
+              <div class="value-slider-labels">
+                <span>0</span>
+                <span class="value-slider-max" id="wind-slider-max">—</span>
+              </div>
+            </div>
+          </div>
+          <div class="stat-card stat-card-clickable" data-metric="wind_direction" data-label="Wind Direction" data-unit="°">
+            <span class="stat-label">Wind Direction <span class="stat-tip" data-tooltip="Where the wind is coming from. Offshore = smoother waves; onshore = choppier.">ⓘ</span></span>
+            <div class="compass-wrap">
+              <div class="compass-arrow" id="wind-arrow" style="--deg: 0" aria-hidden="true"></div>
+              <span class="compass-label" id="wind-direction">—</span>
+            </div>
+          </div>
+        </div>
+
+        <p class="attribution">
+          Data from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (marine & weather APIs)
+        </p>
+      </section>
+    </main>
+  </div>
+
+  <div id="chart-modal" class="chart-modal" hidden>
+    <div class="chart-modal-backdrop"></div>
+    <div class="chart-modal-content">
+      <div class="chart-modal-header">
+        <h3 id="chart-modal-title">Wave Height</h3>
+        <button type="button" class="chart-modal-close" id="chart-modal-close" aria-label="Close">×</button>
+      </div>
+      <div class="chart-modal-windows">
+        <button type="button" class="chart-window-btn active" data-days="1">1 day</button>
+        <button type="button" class="chart-window-btn" data-days="7">7 days</button>
+        <button type="button" class="chart-window-btn" data-days="30">30 days</button>
+      </div>
+      <div class="chart-modal-body">
+        <canvas id="chart-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
